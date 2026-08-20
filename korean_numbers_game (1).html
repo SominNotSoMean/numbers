@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한국어 1-99 숫자 마스터 & 라이브 대결 게임</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .anim-pop {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pulse-gentle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .anim-pulse {
+            animation: pulse-gentle 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen selection:bg-amber-200">
+
+    <!-- Header Section -->
+    <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-yellow-400 text-indigo-900 w-10 h-10 rounded-2xl flex items-center justify-center font-jua text-xl shadow-md transform -rotate-3">
+                    1-99
+                </div>
+                <div>
+                    <h1 class="font-jua text-xl md:text-2xl leading-tight">한국어 숫자 듀얼 매칭 (1~99)</h1>
+                    <p class="text-xs text-indigo-100 font-medium">혼자서도 OK! 다같이 실시간 대결도 OK!</p>
+                </div>
+            </div>
+
+            <!-- Score & Streak Display -->
+            <div class="flex items-center gap-3 ml-auto">
+                <div id="connection-status-badge" class="hidden sm:flex items-center gap-1.5 bg-emerald-500/30 text-emerald-100 text-xs px-2.5 py-1 rounded-full border border-emerald-400/40">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 라이브 연결됨
+                </div>
+                <div class="flex items-center gap-1.5 bg-indigo-700/80 px-3 py-1.5 rounded-full border border-indigo-400">
+                    <i class="fa-solid fa-fire text-amber-300 text-base"></i>
+                    <span class="font-jua text-sm sm:text-base" id="streak-val">0연속</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-indigo-800/90 px-3.5 py-1.5 rounded-full border border-yellow-300/40">
+                    <i class="fa-solid fa-star text-yellow-300 text-lg"></i>
+                    <span class="font-jua text-lg text-yellow-300" id="score-val">0</span>
+                    <span class="text-xs text-indigo-200">점</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <main class="flex-grow max-w-4xl w-full mx-auto p-4 md:p-6 flex flex-col">
+        <nav class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-white/80 backdrop-blur-sm p-1.5 rounded-2xl shadow-sm mb-6 border border-indigo-100 text-xs sm:text-sm">
+            <button onclick="switchTab('solo')" id="nav-btn-solo" class="py-2.5 px-2 rounded-xl font-jua transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow">
+                <i class="fa-solid fa-user text-base"></i> <span>혼자 연습</span>
+            </button>
+            <button onclick="switchTab('host')" id="nav-btn-host" class="py-2.5 px-2 rounded-xl font-jua transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:bg-indigo-50">
+                <i class="fa-solid fa-desktop text-base text-indigo-500"></i> <span>선생님/대형화면</span>
+            </button>
+            <button onclick="switchTab('join')" id="nav-btn-join" class="py-2.5 px-2 rounded-xl font-jua transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:bg-indigo-50">
+                <i class="fa-solid fa-mobile-screen-button text-base text-emerald-500"></i> <span>학생 참여하기</span>
+            </button>
+            <button onclick="switchTab('guide')" id="nav-btn-guide" class="py-2.5 px-2 rounded-xl font-jua transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:bg-indigo-50">
+                <i class="fa-solid fa-book text-base text-amber-500"></i> <span>1~99 요약표</span>
+            </button>
+        </nav>
+
+        <!-- TAB 1: SOLO PRACTICE GAME -->
+        <section id="tab-solo" class="space-y-4">
+            <!-- Range Filter Bar -->
+            <div class="flex flex-wrap items-center justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-sm gap-2">
+                <span class="text-xs sm:text-sm font-bold text-slate-600 flex items-center gap-1.5">
+                    <i class="fa-solid fa-layer-group text-indigo-500"></i> 숫자 범위:
+                </span>
+                <div class="flex gap-1.5">
+                    <button id="range-easy" onclick="setNumberRange('easy')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm">
+                        1 ~ 19 (쉬움)
+                    </button>
+                    <button id="range-medium" onclick="setNumberRange('medium')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        20 ~ 50 (보통)
+                    </button>
+                    <button id="range-full" onclick="setNumberRange('full')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        1 ~ 99 (전체)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz Card -->
+            <div class="bg-white rounded-3xl p-5 md:p-8 shadow-xl border border-indigo-100 text-center relative overflow-hidden">
+                <div class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full mb-2">
+                    <i class="fa-solid fa-circle-info"></i> 보기 6개 중 <u class="underline decoration-2">한자어 1개</u> + <u class="underline decoration-2">고유어 1개</u>를 고르세요!
+                </div>
+
+                <!-- Big Number -->
+                <div class="my-2">
+                    <span class="text-slate-400 text-xs sm:text-sm font-semibold block">제시된 숫자</span>
+                    <div id="quiz-target-display" class="font-jua text-7xl md:text-8xl text-indigo-600 my-1 tracking-tight anim-pop">
+                        23
+                    </div>
+                </div>
+
+                <!-- Sound Listen Button -->
+                <button onclick="speakTargetNumber()" class="inline-flex items-center gap-2 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-4 py-2 rounded-full text-xs transition active:scale-95 mb-4 shadow-sm">
+                    <i class="fa-solid fa-volume-high text-sm"></i> <span>정답 소리 듣기</span>
+                </button>
+
+                <!-- Selection Progress Counter -->
+                <div class="text-xs font-bold text-slate-500 mb-3" id="selection-counter">
+                    선택 현황: <span id="selected-count-text" class="text-indigo-600 font-extrabold text-sm">0</span> / 2 선택함
+                </div>
+
+                <!-- 6 Options Grid -->
+                <div id="quiz-options-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-lg mx-auto">
+                    <!-- 6 Buttons dynamic rendering -->
+                </div>
+
+                <!-- Feedback Area -->
+                <div id="quiz-feedback-box" class="hidden mt-6 p-4 rounded-2xl font-bold text-sm anim-pop">
+                    <!-- Feedback details -->
+                </div>
+
+                <!-- Action Button -->
+                <div class="mt-6 flex justify-center gap-3">
+                    <button id="quiz-check-btn" onclick="checkDualAnswer()" disabled class="bg-slate-300 text-slate-500 font-jua text-lg px-8 py-3 rounded-2xl transition shadow-md cursor-not-allowed">
+                        정답 확인 (2개 선택 필요)
+                    </button>
+                    <button id="quiz-next-btn" onclick="loadNextQuestion()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-jua text-lg px-8 py-3 rounded-2xl shadow-lg transition transform hover:scale-105 active:scale-95">
+                        다음 숫자 문제 <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: TEACHER / HOST LIVE DASHBOARD -->
+        <section id="tab-host" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-6 shadow-xl border border-indigo-100">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+                    <div>
+                        <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-full">선생님 / 프로젝트 화면용</span>
+                        <h2 class="font-jua text-2xl md:text-3xl text-slate-800 mt-1">라이브 클래스 실시간 대시보드</h2>
+                    </div>
+                    <button onclick="createRoom()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-jua px-5 py-2.5 rounded-xl shadow transition transform hover:scale-105 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-lg"></i> 새로운 방 만들기
+                    </button>
+                </div>
+
+                <!-- Room Active State Display -->
+                <div id="host-room-info" class="hidden space-y-6">
+                    <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white p-6 rounded-2xl shadow-md text-center relative overflow-hidden">
+                        <div class="text-xs uppercase tracking-widest text-indigo-200 font-bold mb-1">아이들이 입력할 방 코드</div>
+                        <div class="font-jua text-6xl md:text-7xl text-yellow-300 tracking-wider mb-2" id="host-room-code-display">
+                            ----
+                        </div>
+                        <p class="text-xs sm:text-sm text-indigo-100 font-medium">
+                            아이들은 <b class="underline">학생 참여하기</b> 탭에서 위 코드 4자리를 입력하고 접속하면 됩니다!
+                        </p>
+                    </div>
+
+                    <!-- Live Student Leaderboard Table -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-jua text-xl text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-trophy text-amber-500"></i> 실시간 참가지 점수판 
+                                <span class="text-xs font-sans font-normal text-slate-500" id="host-student-count">(참여: 0명)</span>
+                            </h3>
+                            <span class="text-xs text-slate-400"><i class="fa-solid fa-rotate text-xs animate-spin mr-1"></i> 실시간 자동 동기화 중</span>
+                        </div>
+
+                        <div class="overflow-x-auto bg-slate-50 rounded-2xl border border-slate-200 shadow-inner">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-200/70 text-slate-600 text-xs font-bold border-b border-slate-300">
+                                        <th class="p-3 text-center w-12">순위</th>
+                                        <th class="p-3">학생 이름 / 닉네임</th>
+                                        <th class="p-3 text-center">연속 정답</th>
+                                        <th class="p-3 text-center">총 푼 문제</th>
+                                        <th class="p-3 text-right">현재 점수</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="host-leaderboard-body" class="divide-y divide-slate-200 text-sm font-semibold">
+                                    <!-- Dynamic Rows -->
+                                    <tr>
+                                        <td colspan="5" class="p-8 text-center text-slate-400 font-normal">
+                                            아직 접속한 학생이 없습니다. 아이들에게 방 코드를 공유해 주세요!
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Host Initial State -->
+                <div id="host-empty-state" class="text-center py-12 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                    <i class="fa-solid fa-users-rectangle text-5xl text-indigo-300 mb-3"></i>
+                    <h3 class="font-jua text-xl text-slate-700">실시간 게임 방이 아직 생성되지 않았습니다.</h3>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto my-2">
+                        상단의 <b>'새로운 방 만들기'</b> 버튼을 누르면 대형 화면용 방 코드가 생성되며 아이들의 풀이 현황을 한눈에 보실 수 있습니다.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: STUDENT JOIN & PLAY VIEW -->
+        <section id="tab-join" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-5 md:p-8 shadow-xl border border-indigo-100 max-w-md mx-auto">
+                <div id="join-form-box" class="space-y-4">
+                    <div class="text-center">
+                        <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2 shadow-sm">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <h2 class="font-jua text-2xl text-slate-800">라이브 클래스 참여하기</h2>
+                        <p class="text-xs text-slate-500 mt-1">선생님 화면에 표시된 방 코드 4자리를 입력하세요!</p>
+                    </div>
+
+                    <div class="space-y-3 pt-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">방 코드 (4자리)</label>
+                            <input type="text" id="input-room-code" maxlength="4" placeholder="예: 7821" class="w-full text-center font-jua text-3xl tracking-widest uppercase p-3 border-2 border-indigo-200 rounded-2xl focus:border-indigo-600 focus:outline-none bg-indigo-50/50">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">내 이름 / 닉네임</label>
+                            <input type="text" id="input-player-name" maxlength="10" placeholder="예: 김민수" class="w-full text-center font-jua text-xl p-3 border-2 border-slate-200 rounded-2xl focus:border-indigo-600 focus:outline-none">
+                        </div>
+                        <button onclick="joinRoom()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-jua text-lg py-3 rounded-2xl shadow-lg transition active:scale-95 mt-2">
+                            입장하고 게임 시작하기 <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Joined Student Gameplay Status Info -->
+                <div id="student-active-box" class="hidden text-center space-y-4">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
+                        <div class="text-left">
+                            <span class="text-[10px] uppercase font-bold text-emerald-600 block">참여 중인 방</span>
+                            <span class="font-jua text-xl text-emerald-900" id="student-current-room">----</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] uppercase font-bold text-emerald-600 block">내 닉네임</span>
+                            <span class="font-jua text-lg text-emerald-900" id="student-current-name">---</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl">
+                        <p class="text-xs text-indigo-800 font-semibold mb-2">
+                            🎉 방에 성공적으로 연결되었습니다!<br>아래 [혼자 연습] 탭 문제나 전송된 문제를 풀면 선생님 화면에 점수가 실시간 전달됩니다.
+                        </p>
+                        <button onclick="switchTab('solo')" class="bg-indigo-600 text-white font-jua px-5 py-2 rounded-xl text-sm shadow hover:bg-indigo-700">
+                            지금 바로 문제 풀러 가기 <i class="fa-solid fa-play ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: REFERENCE CHEAT SHEET -->
+        <section id="tab-guide" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-5 md:p-6 shadow-xl border border-indigo-100">
+                <div class="text-center mb-6">
+                    <h2 class="font-jua text-2xl text-slate-800">1~99 숫자 조합 마스터 요약표</h2>
+                    <p class="text-xs text-slate-500 mt-1">10단위와 1단위만 조합하면 99까지 쉽게 읽을 수 있어요!</p>
+                </div>
+
+                <!-- Tens Comparative Table -->
+                <div class="mb-6">
+                    <h3 class="font-jua text-lg text-indigo-700 mb-3 border-b pb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-hashtag"></i> 10단위 숫자 비교 (10, 20, 30 ... 90)
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs" id="tens-reference-grid">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Units Comparative Table -->
+                <div>
+                    <h3 class="font-jua text-lg text-emerald-700 mb-3 border-b pb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-cubes"></i> 1단위 숫자 비교 (1 ~ 9)
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs" id="units-reference-grid">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Custom Notification Modal Banner -->
+    <div id="toast-modal" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-2xl shadow-2xl z-50 hidden transition-all duration-300 pointer-events-none flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-amber-400"></i> <span id="toast-text">알림 내용</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-center py-4 text-xs mt-auto">
+        <p>기초 한국어 숫자 1-99 듀얼 퀴즈 &copy; Korean Numbers Master</p>
+    </footer>
+
+    <!-- Firebase SDK Modules -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Global Config
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'korean-numbers-game';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : { apiKey: "demo-key", authDomain: "demo.firebaseapp.com", projectId: "demo-project" };
+
+        let app, auth, db;
+        let currentUser = null;
+        let currentUserId = null;
+
+        let activeRoomCode = null;
+        let activePlayerName = null;
+        let totalAnsweredCount = 0;
+
+        // Toast Message Helper
+        window.showToast = function(msg) {
+            const modal = document.getElementById('toast-modal');
+            const txt = document.getElementById('toast-text');
+            txt.textContent = msg;
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 3000);
+        };
+
+        async function initFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const userCred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = userCred.user;
+                } else {
+                    const userCred = await signInAnonymously(auth);
+                    currentUser = userCred.user;
+                }
+                currentUserId = currentUser.uid;
+
+                const badge = document.getElementById('connection-status-badge');
+                if (badge) badge.classList.remove('hidden');
+
+            } catch (err) {
+                console.warn("Firebase initialized in local offline fallback mode:", err);
+            }
+        }
+
+        // Host: Create Room Function
+        window.createRoom = async function() {
+            const randomCode = Math.floor(1000 + Math.random() * 9000).toString();
+            activeRoomCode = randomCode;
+
+            document.getElementById('host-empty-state').classList.add('hidden');
+            document.getElementById('host-room-info').classList.remove('hidden');
+            document.getElementById('host-room-code-display').textContent = randomCode;
+
+            showToast(`방 코드 [${randomCode}]가 생성되었습니다!`);
+
+            // Register Room Document in Firestore
+            if (db && currentUserId) {
+                try {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'korean_rooms', randomCode);
+                    await setDoc(roomRef, {
+                        roomId: randomCode,
+                        createdBy: currentUserId,
+                        createdAt: Date.now(),
+                        status: 'active'
+                    });
+
+                    listenToRoomLeaderboard(randomCode);
+                } catch (e) {
+                    console.error("Error creating room:", e);
+                }
+            }
+        };
+
+        // Student: Join Room Function
+        window.joinRoom = async function() {
+            const codeInput = document.getElementById('input-room-code').value.trim();
+            const nameInput = document.getElementById('input-player-name').value.trim();
+
+            if (!codeInput || codeInput.length !== 4) {
+                showToast("올바른 4자리 방 코드를 입력하세요.");
+                return;
+            }
+            if (!nameInput) {
+                showToast("이름이나 닉네임을 입력하세요.");
+                return;
+            }
+
+            activeRoomCode = codeInput;
+            activePlayerName = nameInput;
+
+            document.getElementById('join-form-box').classList.add('hidden');
+            document.getElementById('student-active-box').classList.remove('hidden');
+            document.getElementById('student-current-room').textContent = codeInput;
+            document.getElementById('student-current-name').textContent = nameInput;
+
+            showToast(`[${codeInput}] 방에 연결되었습니다!`);
+
+            // Sync student joining status
+            window.syncStudentProgress();
+        };
+
+        // Sync Student Progress to Host Leaderboard
+        window.syncStudentProgress = async function() {
+            if (!db || !currentUserId || !activeRoomCode || !activePlayerName) return;
+
+            try {
+                const playerDocId = `${activeRoomCode}_${currentUserId}`;
+                const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'korean_players', playerDocId);
+
+                await setDoc(playerRef, {
+                    roomId: activeRoomCode,
+                    userId: currentUserId,
+                    name: activePlayerName,
+                    score: window.score || 0,
+                    streak: window.streak || 0,
+                    totalAnswered: totalAnsweredCount,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Error syncing student stats:", err);
+            }
+        };
+
+        window.incrementAnsweredCount = function() {
+            totalAnsweredCount++;
+            window.syncStudentProgress();
+        };
+
+        // Host Real-time Listener on Players Collection
+        function listenToRoomLeaderboard(roomId) {
+            if (!db) return;
+            const playersColRef = collection(db, 'artifacts', appId, 'public', 'data', 'korean_players');
+
+            onSnapshot(playersColRef, (snapshot) => {
+                const allPlayers = snapshot.docs.map(d => d.data());
+                const roomPlayers = allPlayers
+                    .filter(p => p.roomId === roomId)
+                    .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+                renderHostLeaderboard(roomPlayers);
+            }, (error) => {
+                console.error("Leaderboard snapshot error:", error);
+            });
+        }
+
+        function renderHostLeaderboard(players) {
+            const tbody = document.getElementById('host-leaderboard-body');
+            const countText = document.getElementById('host-student-count');
+            
+            if (countText) countText.textContent = `(참여: ${players.length}명)`;
+            if (!tbody) return;
+
+            if (players.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="p-8 text-center text-slate-400 font-normal">
+                            아직 접속한 학생이 없습니다. 방 코드 <b>[${activeRoomCode}]</b>를 학생들에게 알려주세요!
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            players.forEach((p, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-100/80 transition";
+
+                let rankBadge = `<span class="font-bold text-slate-500">${idx + 1}</span>`;
+                if (idx === 0) rankBadge = `<span class="bg-amber-400 text-slate-900 w-6 h-6 rounded-full inline-flex items-center justify-center font-bold text-xs shadow"><i class="fa-solid fa-crown text-amber-800"></i></span>`;
+                else if (idx === 1) rankBadge = `<span class="bg-slate-300 text-slate-800 w-6 h-6 rounded-full inline-flex items-center justify-center font-bold text-xs">2</span>`;
+                else if (idx === 2) rankBadge = `<span class="bg-amber-700/30 text-amber-900 w-6 h-6 rounded-full inline-flex items-center justify-center font-bold text-xs">3</span>`;
+
+                tr.innerHTML = `
+                    <td class="p-3 text-center">${rankBadge}</td>
+                    <td class="p-3 font-bold text-slate-800">${p.name || '익명'}</td>
+                    <td class="p-3 text-center text-amber-600 font-bold">
+                        <i class="fa-solid fa-fire text-amber-500 mr-1"></i>${p.streak || 0}연속
+                    </td>
+                    <td class="p-3 text-center text-slate-500">${p.totalAnswered || 0}개</td>
+                    <td class="p-3 text-right font-jua text-lg text-indigo-600">${p.score || 0}점</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Init Firebase on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+        });
+    </script>
+
+    <!-- Game Data & Core Logic JavaScript -->
+    <script>
+        // Data dictionaries for 1-99 conversion
+        const sinoUnits = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+        const sinoTens = ["", "십", "이십", "삼십", "사십", "오십", "육십", "칠십", "팔십", "구십"];
+
+        const nativeUnits = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉"];
+        const nativeTens = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"];
+
+        const romanNativeUnits = ["", "hana", "dul", "set", "net", "daseot", "yeoseot", "ilgop", "yeodeol", "ahop"];
+        const romanNativeTens = ["", "yeol", "seumul", "seoreun", "maheun", "swin", "yesun", "ilheun", "yeodeun", "aheun"];
+
+        // Get Sino-Korean reading for 1-99
+        function toSino(n) {
+            if (n < 10) return sinoUnits[n];
+            const t = Math.floor(n / 10);
+            const u = n % 10;
+            return sinoTens[t] + sinoUnits[u];
+        }
+
+        // Get Native-Korean reading for 1-99
+        function toNative(n) {
+            if (n < 10) return nativeUnits[n];
+            const t = Math.floor(n / 10);
+            const u = n % 10;
+            return nativeTens[t] + nativeUnits[u];
+        }
+
+        // Global Game State
+        let currentRange = 'easy'; // 'easy' (1-19), 'medium' (20-50), 'full' (1-99)
+        let currentTargetNum = 23;
+        let correctSinoText = "";
+        let correctNativeText = "";
+        let selectedIndices = []; // Array of selected option indices (0-5)
+        let optionItems = []; // Array of 6 objects { text: "", isCorrect: bool, type: 'sino'|'native'|'distractor' }
+        
+        window.score = 0;
+        window.streak = 0;
+
+        // TTS Speech Synthesis
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ko-KR';
+                utterance.rate = 0.85;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function speakTargetNumber() {
+            speakText(`${correctSinoText}, ${correctNativeText}`);
+        }
+
+        function switchTab(tabName) {
+            ['solo', 'host', 'join', 'guide'].forEach(t => {
+                const el = document.getElementById('tab-' + t);
+                if (el) el.classList.add('hidden');
+
+                const btn = document.getElementById('nav-btn-' + t);
+                if (btn) {
+                    btn.className = "py-2.5 px-2 rounded-xl font-jua transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:bg-indigo-50";
+                }
+            });
+
+            const activeTab = document.getElementById('tab-' + tabName);
+            if (activeTab) activeTab.classList.remove('hidden');
+
+            const activeBtn = document.getElementById('nav-btn-' + tabName);
+            if (activeBtn) {
+                activeBtn.className = "py-2.5 px-2 rounded-xl font-jua transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow";
+            }
+        }
+
+        function setNumberRange(range) {
+            currentRange = range;
+            ['easy', 'medium', 'full'].forEach(r => {
+                const btn = document.getElementById('range-' + r);
+                if (r === range) {
+                    btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200";
+                }
+            });
+            loadNextQuestion();
+        }
+
+        // Get random integer in range [min, max]
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function loadNextQuestion() {
+            // Reset UI States
+            selectedIndices = [];
+            document.getElementById('quiz-feedback-box').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+            
+            const checkBtn = document.getElementById('quiz-check-btn');
+            checkBtn.classList.remove('hidden');
+            checkBtn.disabled = true;
+            checkBtn.className = "bg-slate-300 text-slate-500 font-jua text-lg px-8 py-3 rounded-2xl transition shadow-md cursor-not-allowed";
+            checkBtn.textContent = "정답 확인 (2개 선택 필요)";
+
+            updateSelectionCounter();
+
+            // Determine Target Number based on range
+            let min = 1, max = 19;
+            if (currentRange === 'medium') { min = 20; max = 50; }
+            else if (currentRange === 'full') { min = 1; max = 99; }
+
+            currentTargetNum = getRandomInt(min, max);
+            correctSinoText = toSino(currentTargetNum);
+            correctNativeText = toNative(currentTargetNum);
+
+            // Display target number
+            const displayEl = document.getElementById('quiz-target-display');
+            displayEl.textContent = currentTargetNum;
+            displayEl.classList.remove('anim-pop');
+            void displayEl.offsetWidth;
+            displayEl.classList.add('anim-pop');
+
+            // Generate Options: Exactly 6 options (1 Correct Sino, 1 Correct Native, 4 Distractors)
+            const distractorsSet = new Set();
+
+            while (distractorsSet.size < 4) {
+                let fakeNum = getRandomInt(Math.max(1, currentTargetNum - 15), Math.min(99, currentTargetNum + 15));
+                if (fakeNum === currentTargetNum) fakeNum = (currentTargetNum % 99) + 1;
+
+                const word = Math.random() < 0.5 ? toSino(fakeNum) : toNative(fakeNum);
+                
+                if (word !== correctSinoText && word !== correctNativeText) {
+                    distractorsSet.add(word);
+                }
+            }
+
+            const distractorsList = Array.from(distractorsSet);
+
+            // Build 6 items array
+            optionItems = [
+                { text: correctSinoText, isCorrect: true, type: 'sino' },
+                { text: correctNativeText, isCorrect: true, type: 'native' },
+                { text: distractorsList[0], isCorrect: false, type: 'distractor' },
+                { text: distractorsList[1], isCorrect: false, type: 'distractor' },
+                { text: distractorsList[2], isCorrect: false, type: 'distractor' },
+                { text: distractorsList[3], isCorrect: false, type: 'distractor' }
+            ];
+
+            // Shuffle array
+            optionItems.sort(() => Math.random() - 0.5);
+
+            // Render 6 Options Grid
+            renderOptions();
+        }
+
+        function renderOptions() {
+            const grid = document.getElementById('quiz-options-grid');
+            grid.innerHTML = '';
+
+            optionItems.forEach((opt, idx) => {
+                const isSelected = selectedIndices.includes(idx);
+                
+                const btn = document.createElement('button');
+                btn.id = `opt-btn-${idx}`;
+                btn.onclick = () => toggleOption(idx);
+
+                let baseStyles = "h-20 rounded-2xl font-jua text-xl md:text-2xl transition-all duration-200 border-2 flex items-center justify-center relative p-2 shadow-sm active:scale-95 ";
+
+                if (isSelected) {
+                    baseStyles += "bg-indigo-600 border-indigo-700 text-white shadow-lg ring-4 ring-indigo-200 scale-105";
+                } else {
+                    baseStyles += "bg-slate-50 border-slate-200 hover:border-indigo-300 text-slate-800 hover:bg-indigo-50";
+                }
+
+                btn.className = baseStyles;
+                btn.innerHTML = `
+                    <span>${opt.text}</span>
+                    ${isSelected ? `<span class="absolute top-1.5 right-2 text-xs bg-yellow-400 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center font-bold shadow"><i class="fa-solid fa-check"></i></span>` : ''}
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function toggleOption(index) {
+            speakText(optionItems[index].text);
+
+            const existingPos = selectedIndices.indexOf(index);
+            if (existingPos > -1) {
+                selectedIndices.splice(existingPos, 1);
+            } else {
+                if (selectedIndices.length < 2) {
+                    selectedIndices.push(index);
+                } else {
+                    selectedIndices[1] = index;
+                }
+            }
+
+            renderOptions();
+            updateSelectionCounter();
+
+            const checkBtn = document.getElementById('quiz-check-btn');
+            if (selectedIndices.length === 2) {
+                checkBtn.disabled = false;
+                checkBtn.className = "bg-indigo-600 hover:bg-indigo-700 text-white font-jua text-lg px-8 py-3 rounded-2xl transition shadow-lg anim-pulse cursor-pointer";
+                checkBtn.textContent = "정답 제출 및 확인";
+            } else {
+                checkBtn.disabled = true;
+                checkBtn.className = "bg-slate-300 text-slate-500 font-jua text-lg px-8 py-3 rounded-2xl transition shadow-md cursor-not-allowed";
+                checkBtn.textContent = `정답 확인 (${selectedIndices.length}/2 선택됨)`;
+            }
+        }
+
+        function updateSelectionCounter() {
+            const countText = document.getElementById('selected-count-text');
+            if (countText) countText.textContent = selectedIndices.length;
+        }
+
+        function checkDualAnswer() {
+            if (selectedIndices.length < 2) return;
+
+            // Disable option buttons
+            optionItems.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                if (btn) btn.disabled = true;
+            });
+
+            const sel1 = optionItems[selectedIndices[0]];
+            const sel2 = optionItems[selectedIndices[1]];
+
+            const isCorrect = (sel1.isCorrect && sel2.isCorrect && sel1.type !== sel2.type);
+
+            const feedbackBox = document.getElementById('quiz-feedback-box');
+            feedbackBox.classList.remove('hidden');
+
+            // Highlight Options visually
+            optionItems.forEach((opt, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                if (!btn) return;
+
+                if (opt.isCorrect) {
+                    btn.className = "h-20 rounded-2xl font-jua text-xl md:text-2xl bg-emerald-500 border-emerald-600 text-white shadow-md flex items-center justify-center relative p-2";
+                    btn.innerHTML += `<span class="absolute top-1.5 right-2 text-[10px] bg-emerald-700 text-white px-1.5 py-0.5 rounded-md font-sans">${opt.type === 'sino' ? '한자어' : '고유어'}</span>`;
+                } else if (selectedIndices.includes(idx)) {
+                    btn.className = "h-20 rounded-2xl font-jua text-xl md:text-2xl bg-rose-100 border-rose-400 text-rose-700 flex items-center justify-center relative p-2";
+                }
+            });
+
+            if (isCorrect) {
+                window.score += 10;
+                window.streak += 1;
+                document.getElementById('score-val').textContent = window.score;
+                document.getElementById('streak-val').textContent = `${window.streak}연속`;
+
+                feedbackBox.className = "mt-6 p-4 rounded-2xl font-bold text-sm bg-emerald-100 text-emerald-900 border border-emerald-300 anim-pop";
+                feedbackBox.innerHTML = `
+                    <div class="text-base text-emerald-800 font-jua mb-1"><i class="fa-solid fa-circle-check text-xl mr-1 text-emerald-600"></i> 완벽합니다! 정답이에요!</div>
+                    <p class="text-xs font-semibold text-emerald-700">${currentTargetNum} = <b>한자어: ${correctSinoText}</b> | <b>고유어: ${correctNativeText}</b></p>
+                `;
+
+                confetti({ particleCount: 45, spread: 70, origin: { y: 0.7 } });
+                speakTargetNumber();
+            } else {
+                window.streak = 0;
+                document.getElementById('streak-val').textContent = `0연속`;
+
+                feedbackBox.className = "mt-6 p-4 rounded-2xl font-bold text-sm bg-rose-100 text-rose-900 border border-rose-300 anim-pop";
+                feedbackBox.innerHTML = `
+                    <div class="text-base text-rose-800 font-jua mb-1"><i class="fa-solid fa-circle-xmark text-xl mr-1 text-rose-600"></i> 아쉬워요! 다시 확인해 보세요.</div>
+                    <p class="text-xs font-semibold text-rose-700">${currentTargetNum}의 정답: <b>한자어: [${correctSinoText}]</b> & <b>고유어: [${correctNativeText}]</b></p>
+                `;
+
+                speakTargetNumber();
+            }
+
+            // Sync with Host dashboard if connected
+            if (typeof window.incrementAnsweredCount === 'function') {
+                window.incrementAnsweredCount();
+            }
+
+            document.getElementById('quiz-check-btn').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        // Render Reference Guide Tables
+        function renderReferenceGuide() {
+            const tensGrid = document.getElementById('tens-reference-grid');
+            if (tensGrid) {
+                tensGrid.innerHTML = '';
+                for (let i = 1; i <= 9; i++) {
+                    const num = i * 10;
+                    const sino = sinoTens[i];
+                    const native = nativeTens[i];
+                    const rNative = romanNativeTens[i];
+
+                    const card = document.createElement('div');
+                    card.className = "bg-indigo-50/60 border border-indigo-100 rounded-xl p-2.5 flex items-center justify-between";
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="font-jua text-indigo-700 text-base w-7">${num}</span>
+                            <div>
+                                <div><b class="text-indigo-900">${sino}</b> (한자어)</div>
+                                <div><b class="text-emerald-700">${native}</b> <span class="text-[10px] text-slate-400">(${rNative})</span></div>
+                            </div>
+                        </div>
+                        <button onclick="speakText('${sino}, ${native}')" class="w-7 h-7 rounded-full bg-white border border-indigo-200 text-indigo-600 hover:bg-indigo-600 hover:text-white transition flex items-center justify-center text-xs shadow-sm">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                    `;
+                    tensGrid.appendChild(card);
+                }
+            }
+
+            const unitsGrid = document.getElementById('units-reference-grid');
+            if (unitsGrid) {
+                unitsGrid.innerHTML = '';
+                for (let i = 1; i <= 9; i++) {
+                    const sino = sinoUnits[i];
+                    const native = nativeUnits[i];
+                    const rNative = romanNativeUnits[i];
+
+                    const card = document.createElement('div');
+                    card.className = "bg-emerald-50/60 border border-emerald-100 rounded-xl p-2.5 flex items-center justify-between";
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="font-jua text-emerald-700 text-base w-7">${i}</span>
+                            <div>
+                                <div><b class="text-indigo-900">${sino}</b> (한자어)</div>
+                                <div><b class="text-emerald-700">${native}</b> <span class="text-[10px] text-slate-400">(${rNative})</span></div>
+                            </div>
+                        </div>
+                        <button onclick="speakText('${sino}, ${native}')" class="w-7 h-7 rounded-full bg-white border border-emerald-200 text-emerald-600 hover:bg-emerald-600 hover:text-white transition flex items-center justify-center text-xs shadow-sm">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                    `;
+                    unitsGrid.appendChild(card);
+                }
+            }
+        }
+
+        window.onload = function() {
+            renderReferenceGuide();
+            setNumberRange('easy');
+        };
+    </script>
+</body>
+</html>
